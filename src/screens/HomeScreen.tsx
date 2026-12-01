@@ -20,7 +20,7 @@ import {
 import { useStore, useT } from '../store';
 import { C } from '../theme';
 
-type Props = { onLesson: (mode: LessonMode) => void; onArticleGame: () => void };
+type Props = { onLesson: (mode: LessonMode) => void; onGames: () => void };
 
 const LEVEL_COLOR: Record<Level, { bg: string; fg: string }> = {
   A1: { bg: C.gold, fg: C.ink },
@@ -28,7 +28,7 @@ const LEVEL_COLOR: Record<Level, { bg: string; fg: string }> = {
   B1: { bg: C.black, fg: C.gold },
 };
 
-export default function HomeScreen({ onLesson, onArticleGame }: Props) {
+export default function HomeScreen({ onLesson, onGames }: Props) {
   const { progress, settings } = useStore();
   const t = useT();
   const alert = useAlert();
@@ -88,12 +88,12 @@ export default function HomeScreen({ onLesson, onArticleGame }: Props) {
         <Pressable
           accessibilityRole="button"
           style={({ pressed }) => [s.quickCard, { opacity: pressed ? 0.85 : 1 }]}
-          onPress={onArticleGame}>
+          onPress={onGames}>
           <Ionicons name="game-controller" size={30} color={C.ink} />
           <Txt w="semi" style={{ fontSize: 16 }}>
-            {t('article_game')}
+            {t('games')}
           </Txt>
-          <Txt style={s.quickSub}>{t('article_sub')}</Txt>
+          <Txt style={s.quickSub}>{t('games_count')}</Txt>
         </Pressable>
       </View>
 

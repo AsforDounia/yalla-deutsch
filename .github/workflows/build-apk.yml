@@ -36,8 +36,9 @@ jobs:
       - name: Installer les dependances
         run: npm ci
 
-      - name: Verifier (types, logique, interface)
+      - name: Verifier (lint, types, logique, interface)
         run: |
+          npm run lint
           npm run typecheck
           npm test
           npm run test:ui

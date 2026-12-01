@@ -7,8 +7,8 @@ import { AiError, askTeacher, germanPart, teacherPrompt, type Msg } from '../ai'
 import { AlertBox } from '../components/AlertBox';
 import { Btn, Chip, SpeakBtn, Txt } from '../components/ui';
 import { useAlert } from '../components/useAlert';
-import { tr } from '../i18n';
-import { currentUnit } from '../logic';
+import { fullDe } from '../data';
+import { currentUnit, learnedWords } from '../logic';
 import { getApiKey, useStore, useT } from '../store';
 import { C, F } from '../theme';
 
@@ -36,7 +36,7 @@ export default function TeacherScreen({ onOpenSettings }: { onOpenSettings: () =
   const loaded = useRef(false);
 
   const unit = currentUnit(progress);
-  const system = teacherPrompt(settings.lang, unit.level, unit.de);
+  const system = teacherPrompt(settings.lang, unit.level, unit.de, learnedWords(progress).map(fullDe));
   const model = settings.provider === 'gemini' ? settings.geminiModel : settings.claudeModel;
 
   useEffect(() => {

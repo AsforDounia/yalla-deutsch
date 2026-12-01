@@ -5,11 +5,14 @@ Tout fonctionne hors ligne sauf le professeur IA.
 
 ## Ce que contient l'app
 
-1. Lernen : 22 unites (10 en A1, 6 en A2, 6 en B1), 3 lecons par unite. Exercices : nouveau mot, choix de traduction, ecoute, der/die/das, ecrire le mot, remettre la phrase dans l'ordre, phrase a trou, grammaire, prononciation.
-2. Revision espacee des mots rates et jeu de vitesse der/die/das (45 secondes).
-3. Sprechen : ecouter chaque phrase (voix du telephone), enregistrer sa voix, reecouter et comparer. Un enregistrement garde par phrase.
-4. Lehrer : discussion avec un professeur IA (Gemini ou Claude) qui corrige les fautes. Bouton pour ouvrir la meme consigne dans l'app Claude.
-5. Profil : statistiques, langue des explications (francais ou arabe), objectif du jour, cles API.
+1. Lernen : 22 unites (10 en A1, 6 en A2, 6 en B1), 3 lecons par unite. Chaque lecon presente d'abord les mots et les phrases (texte, audio, traduction), puis pose des questions uniquement sur ce qui a deja ete presente. Un test (`npm test`) verifie cette regle pour toutes les unites.
+2. Spielen : 4 jeux qui n'utilisent que les mots deja appris. Paare (paires mot et traduction), Wortsalat (lettres a remettre dans l'ordre), Blitz (vrai ou faux en 45 secondes), der die das (articles en 45 secondes).
+3. Revision espacee des mots rates.
+4. Sprechen : ecouter les phrases apprises (voix du telephone), enregistrer sa voix, reecouter et comparer. Un enregistrement garde par phrase.
+5. Lehrer : discussion avec un professeur IA (Gemini ou Claude) qui corrige les fautes et connait les mots deja appris. Bouton pour ouvrir la meme consigne dans l'app Claude.
+6. Profil : statistiques, langue des explications (francais ou arabe), objectif du jour, cles API.
+
+Limite actuelle : 220 mots et 110 phrases. C'est une base de depart, pas un cours complet jusqu'a B1. Le contenu s'etend en ajoutant des unites (voir plus bas).
 
 ## Essayer tout de suite avec Expo Go
 
@@ -76,6 +79,7 @@ Puis lancer `npm test` : les tests verifient que chaque unite est complete et qu
 ## Verifications
 
 ```bash
+npm run lint        # ESLint (config Expo)
 npm run typecheck   # TypeScript
 npm test            # logique des lecons et contenu
 npm run test:ui     # parcours complet de l'app avec des modules natifs simules
@@ -92,5 +96,5 @@ src/ai.ts                appels Gemini et Claude
 src/speech.ts            synthese vocale allemande
 src/recordings.ts        enregistrements de la voix
 src/components/          AlertBox, useAlert, Recorder, composants de base
-src/screens/             Home, Lesson, ArticleGame, Speak, Teacher, Settings, Onboarding
+src/screens/             Home, Lesson, Games, MemoryGame, WordSaladGame, BlitzGame, ArticleGame, Speak, Teacher, Settings, Onboarding
 ```

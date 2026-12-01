@@ -10,6 +10,8 @@ import {
   dueWords,
   EMPTY_PROGRESS,
   isUnlocked,
+  learnedPhrases,
+  learnedWords,
   liveStreak,
   liveTodayXp,
   norm,
@@ -62,39 +64,74 @@ test('pas de mot en double entre les unites', () => {
   }
 });
 
-test('lecons : chaque unite et chaque manche produit des etapes valides', () => {
+test('lecons : on enseigne toujours avant de questionner', () => {
   for (const u of UNITS) {
     for (const round of [0, 1, 2]) {
-      const steps = buildSteps({ type: 'unit', unitId: u.id, round }, EMPTY_PROGRESS, 100);
-      assert.ok(steps.length >= 12 && steps.length <= 20, `${u.id} r${round}: ${steps.length} etapes`);
-      for (const st of steps) {
-        if (st.kind === 'choice' || st.kind === 'listen') {
-          assert.equal(st.options.length, 4);
-          assert.equal(new Set(st.options.map((o) => o.id)).size, 4);
-          assert.ok(st.options.some((o) => o.id === st.word.id));
-        }
-        if (st.kind === 'article') assert.ok(st.word.art);
-        if (st.kind === 'build') {
-          const target = tokenize(st.phrase.de);
-          const bank = [...st.tiles];
-          for (const tok of target) {
-            const k = bank.indexOf(tok);
-            assert.ok(k >= 0, `${st.phrase.id}: tuile manquante ${tok}`);
-            bank.splice(k, 1);
+      // Plusieurs tirages : la generation est aleatoire.
+      for (let run = 0; run < 5; run++) {
+        const steps = buildSteps({ type: 'unit', unitId: u.id, round }, EMPTY_PROGRESS, 100);
+        assert.ok(steps.length >= 14 && steps.length <= 22, `${u.id} r${round}: ${steps.length} etapes`);
+        // Ce que les lecons precedentes de l'unite ont deja enseigne
+        const words = new Set(u.words.slice(0, round * 5).map((w) => w.id));
+        const phrases = new Set(u.phrases.slice(0, round * 2).map((p) => p.id));
+        let tipSeen = false;
+        for (const st of steps) {
+          const where = `${u.id} r${round} ${st.kind}`;
+          if (st.kind === 'intro') words.add(st.word.id);
+          if (st.kind === 'phrase') phrases.add(st.phrase.id);
+          if (st.kind === 'tip') tipSeen = true;
+          if (st.kind === 'choice' || st.kind === 'listen') {
+            assert.ok(words.has(st.word.id), `${where}: mot pas encore enseigne ${st.word.de}`);
+            assert.ok(st.options.length >= 3 && st.options.length <= 4, `${where}: ${st.options.length} options`);
+            assert.equal(new Set(st.options.map((o) => o.id)).size, st.options.length);
+            assert.ok(st.options.some((o) => o.id === st.word.id));
+            for (const o of st.options) assert.ok(words.has(o.id), `${where}: option pas encore enseignee ${o.de}`);
           }
-          assert.ok(bank.length >= 1, `${st.phrase.id}: pas de tuile piege`);
-          // Aucune tuile piege ne doit etre identique a un mot de la phrase.
-          for (const extra of bank) assert.ok(!target.some((x) => x.toLowerCase() === extra.toLowerCase()));
+          if (st.kind === 'article' || st.kind === 'type') {
+            assert.ok(words.has(st.word.id), `${where}: mot pas encore enseigne ${st.word.de}`);
+            if (st.kind === 'article') assert.ok(st.word.art);
+          }
+          if (st.kind === 'build' || st.kind === 'speak') {
+            assert.ok(phrases.has(st.phrase.id), `${where}: phrase pas encore enseignee ${st.phrase.de}`);
+          }
+          if (st.kind === 'build') {
+            const target = tokenize(st.phrase.de);
+            const bank = [...st.tiles];
+            for (const tok of target) {
+              const k = bank.indexOf(tok);
+              assert.ok(k >= 0, `${st.phrase.id}: tuile manquante ${tok}`);
+              bank.splice(k, 1);
+            }
+            assert.ok(bank.length >= 1, `${st.phrase.id}: pas de tuile piege`);
+            for (const extra of bank) assert.ok(!target.some((x) => x.toLowerCase() === extra.toLowerCase()));
+          }
+          if (st.kind === 'cloze') {
+            assert.ok(tipSeen, `${where}: phrase a trou avant la regle de grammaire`);
+            assert.equal(st.options.length, 3);
+            assert.ok(st.options.includes(st.cloze.answer));
+          }
         }
-        if (st.kind === 'cloze') {
-          assert.equal(st.options.length, 3);
-          assert.ok(st.options.includes(st.cloze.answer));
+        if (round < 2) {
+          assert.equal(steps.filter((x) => x.kind === 'intro').length, 5);
+          assert.equal(steps.filter((x) => x.kind === 'phrase').length, 2);
         }
+        assert.equal(steps[steps.length - 1].kind, 'speak');
+        // A la fin de la lecon 3, toute l'unite a ete enseignee.
+        if (round === 2) assert.equal(phrases.size, 5);
       }
-      if (round < 2) assert.equal(steps.filter((x) => x.kind === 'intro').length, 5);
-      assert.equal(steps[steps.length - 1].kind, 'speak');
     }
   }
+});
+
+test('mots et phrases appris : suivent les lecons terminees', () => {
+  const u0 = UNITS[0];
+  const u1 = UNITS[1];
+  assert.equal(learnedWords(EMPTY_PROGRESS).length, 0);
+  const p = { ...EMPTY_PROGRESS, units: { [u0.id]: 3, [u1.id]: 1 } };
+  assert.equal(learnedWords(p).length, 15);
+  assert.deepEqual(learnedWords(p).slice(10).map((w) => w.id), u1.words.slice(0, 5).map((w) => w.id));
+  assert.equal(learnedPhrases(p).length, 7);
+  assert.equal(learnedPhrases({ ...EMPTY_PROGRESS, units: { [u0.id]: 2 } }).length, 4);
 });
 
 test('saisie : articles, majuscules et caracteres speciaux', () => {
@@ -150,6 +187,10 @@ test('fin de lecon : progression, deblocage et revision espacee', () => {
   assert.equal(p.units[u0.id], 3);
   const review = buildSteps({ type: 'review' }, p, 52);
   assert.equal(review.length, 2);
+  const learnedIds = new Set(learnedWords(p).map((w) => w.id));
+  for (const st of review) {
+    if (st.kind === 'choice' || st.kind === 'listen') for (const o of st.options) assert.ok(learnedIds.has(o.id));
+  }
   assert.equal(buildSteps({ type: 'review' }, EMPTY_PROGRESS, 52).length, 0);
 });
 

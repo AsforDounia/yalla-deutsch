@@ -30,7 +30,6 @@ export function Recorder({ phrase, onSaved }: Props) {
 
   useEffect(() => {
     let alive = true;
-    setUri(null);
     listTakes().then((takes) => {
       const mine = takes.find((x) => x.id === phrase.id);
       if (alive && mine) setUri(mine.uri);

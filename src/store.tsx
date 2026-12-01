@@ -37,7 +37,8 @@ type Store = {
   progress: Progress;
   setSettings: (patch: Partial<Settings>) => void;
   completeLesson: (r: LessonResult) => void;
-  finishArticleGame: (score: number, xp: number) => void;
+  /** Fin d'un jeu : XP gagnes et, si le jeu a un record, le score a comparer. */
+  finishGame: (xp: number, best?: { key: 'bestArticle' | 'bestBlitz'; score: number }) => void;
   resetProgress: () => void;
 };
 
@@ -72,17 +73,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const setSettings = useCallback((patch: Partial<Settings>) => setSettingsState((s) => ({ ...s, ...patch })), []);
   const completeLesson = useCallback((r: LessonResult) => setProgress((p) => applyLesson(p, r, dayNum())), []);
-  const finishArticleGame = useCallback((score: number, xp: number) => {
+  const finishGame = useCallback((xp: number, best?: { key: 'bestArticle' | 'bestBlitz'; score: number }) => {
     setProgress((p0) => {
       const p = touchDay(p0, dayNum());
-      return { ...p, xp: p.xp + xp, todayXp: p.todayXp + xp, bestArticle: Math.max(p.bestArticle, score) };
+      const next = { ...p, xp: p.xp + xp, todayXp: p.todayXp + xp };
+      if (best) next[best.key] = Math.max(p[best.key] ?? 0, best.score);
+      return next;
     });
   }, []);
   const resetProgress = useCallback(() => setProgress(EMPTY_PROGRESS), []);
 
   const value = useMemo(
-    () => ({ ready, settings, progress, setSettings, completeLesson, finishArticleGame, resetProgress }),
-    [ready, settings, progress, setSettings, completeLesson, finishArticleGame, resetProgress],
+    () => ({ ready, settings, progress, setSettings, completeLesson, finishGame, resetProgress }),
+    [ready, settings, progress, setSettings, completeLesson, finishGame, resetProgress],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -4,6 +4,7 @@ import { AiError, listGeminiModels } from '../ai';
 import { AlertBox } from '../components/AlertBox';
 import { Btn, Card, Chip, Txt } from '../components/ui';
 import { useAlert } from '../components/useAlert';
+import { learnedWords } from '../logic';
 import { hasGermanVoice, say } from '../speech';
 import { getApiKey, setApiKey, useStore, useT, type Provider } from '../store';
 import { C, F } from '../theme';
@@ -19,7 +20,7 @@ export default function SettingsScreen() {
   const [models, setModels] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const p = settings.provider;
-  const learned = Object.values(progress.words).filter((w) => w.box >= 1).length;
+  const learned = learnedWords(progress).length;
 
   useEffect(() => {
     hasGermanVoice().then(setVoice);
@@ -187,7 +188,7 @@ export default function SettingsScreen() {
         </Card>
 
         <Txt style={[s.note, { textAlign: 'center' }]}>{t('offline_note')}</Txt>
-        <Txt style={[s.note, { textAlign: 'center' }]}>Yalla Deutsch 1.0.0</Txt>
+        <Txt style={[s.note, { textAlign: 'center' }]}>Yalla Deutsch 1.1.0</Txt>
       </ScrollView>
       <AlertBox state={alert.state} onClose={alert.close} />
     </View>

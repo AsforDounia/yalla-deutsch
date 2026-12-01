@@ -15,6 +15,7 @@ function driveLesson() {
   const seen = new Set<string>();
   const INSTR: Record<string, string> = {
     'Nouveau mot': 'intro',
+    'Nouvelle phrase': 'phrase',
     'Choisis la bonne traduction': 'choice-de',
     'Comment dit-on en allemand ?': 'choice-x',
     'Écoute et choisis ce que tu entends': 'listen',
@@ -74,7 +75,7 @@ test('parcours complet : accueil, 3 lecons, jeu, prononciation, professeur, prof
     await waitFor(async () => expect((await state()).progress.units['a1-01']).toBe(round));
   }
   expect([...kinds].sort()).toEqual(
-    ['build', 'build-audio', 'choice-de', 'choice-x', 'cloze', 'intro', 'listen', 'speak', 'tip', 'type'].sort(),
+    ['build', 'build-audio', 'choice-de', 'choice-x', 'cloze', 'intro', 'listen', 'phrase', 'speak', 'tip', 'type'].sort(),
   );
   const saved = await state();
   expect(saved.progress.xp).toBeGreaterThanOrEqual(30);
@@ -100,12 +101,20 @@ test('parcours complet : accueil, 3 lecons, jeu, prononciation, professeur, prof
   driveLesson();
   fireEvent.press(screen.getByText('Weiter'));
 
-  // Jeu der die das avec chrono
+  // Jeux : seulement avec les mots appris (15 ici), et der/die/das reste ferme sans assez de noms
+  fireEvent.press(screen.getByText('Jeux'));
+  expect(screen.getByText('15 mots appris')).toBeTruthy();
+  fireEvent.press(screen.getByLabelText('der die das'));
+  expect(screen.getByText('Jeu verrouillé')).toBeTruthy();
+  fireEvent.press(screen.getByText('OK'));
+
   jest.useFakeTimers();
-  fireEvent.press(screen.getByText('Jeu der die das'));
+
+  // Blitz : vrai ou faux avec chrono
+  fireEvent.press(screen.getByLabelText('Blitz'));
   for (let k = 0; k < 6; k++) {
-    fireEvent.press(screen.getByText('der'));
-    act(() => jest.advanceTimersByTime(800));
+    fireEvent.press(screen.getByText('Richtig'));
+    act(() => jest.advanceTimersByTime(1000));
   }
   act(() => jest.advanceTimersByTime(46000));
   expect(screen.getByText('Temps écoulé !')).toBeTruthy();
@@ -113,8 +122,37 @@ test('parcours complet : accueil, 3 lecons, jeu, prononciation, professeur, prof
   expect(screen.queryByText('Temps écoulé !')).toBeNull();
   act(() => jest.advanceTimersByTime(46000));
   fireEvent.press(screen.getByText('Weiter'));
+
+  // Paare : on retourne les cartes jusqu'a trouver toutes les paires
+  fireEvent.press(screen.getByLabelText('Paare'));
+  expect(screen.getAllByLabelText(/^Karte \d+$/).length).toBe(12);
+  let partner = 1;
+  for (let guard = 0; guard < 120 && !screen.queryByText('Geschafft!'); guard++) {
+    const down = screen.getAllByLabelText(/^Karte \d+$/);
+    fireEvent.press(down[0]);
+    fireEvent.press(down[Math.min(partner, down.length - 1)]);
+    act(() => jest.advanceTimersByTime(1000));
+    partner = screen.queryAllByLabelText(/^Karte \d+$/).length < down.length ? 1 : partner + 1;
+  }
+  expect(screen.getByText('Geschafft!')).toBeTruthy();
+  fireEvent.press(screen.getByText('Weiter'));
+
+  // Wortsalat : un essai faux avec les lettres, puis la reponse pour chaque mot
+  fireEvent.press(screen.getByLabelText('Wortsalat'));
+  for (const letter of screen.getAllByLabelText(/^Buchstabe /)) fireEvent.press(letter);
+  act(() => jest.advanceTimersByTime(1000));
+  for (let guard = 0; guard < 10 && !screen.queryByText('Geschafft!'); guard++) {
+    fireEvent.press(screen.getByText('Voir la réponse'));
+    fireEvent.press(screen.getByText('Weiter'));
+  }
+  expect(screen.getByText(/^0\/8$/)).toBeTruthy();
+  fireEvent.press(screen.getByText('Weiter'));
+
   jest.useRealTimers();
-  expect(screen.getByText('Hallo!')).toBeTruthy();
+  expect(screen.getByText('15 mots appris')).toBeTruthy();
+  const afterGames = await state();
+  expect(afterGames.progress.bestBlitz).toBeGreaterThanOrEqual(0);
+  expect(afterGames.progress.xp).toBeGreaterThan(saved.progress.xp + 10);
 
   // Prononciation : ouvrir une phrase et lancer un enregistrement
   fireEvent.press(screen.getByText('Sprechen'));

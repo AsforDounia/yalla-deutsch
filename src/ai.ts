@@ -12,12 +12,16 @@ export class AiError extends Error {
   }
 }
 
-export function teacherPrompt(lang: Lang, level: Level, unitTitle: string) {
+export function teacherPrompt(lang: Lang, level: Level, unitTitle: string, vocab: string[] = []) {
   const explain = lang === 'ar' ? 'Arabic' : 'French';
+  const known = vocab.length
+    ? `Words the learner has studied so far (build your sentences mostly from these, and gloss any other word in ${explain}): ${vocab.slice(-80).join(', ')}.`
+    : `The learner has not studied any word yet: start with greetings and translate every German word into ${explain}.`;
   return [
     'You are a patient German teacher talking with one learner.',
     'Learner: native Arabic speaker, fluent in French, software developer from Morocco, starting from zero and preparing the Goethe B1 exam to work in Germany.',
     `Current level: ${level}. Current unit: "${unitTitle}".`,
+    known,
     'Rules:',
     `1. Answer mainly in simple German adapted to level ${level}: short sentences, at most 60 words of German.`,
     `2. Then add a line starting with "Korrektur:" that corrects the mistakes of the learner's last message (wrong form, then right form) with a one-line explanation in ${explain}. If there is no mistake, write "Korrektur: alles richtig!".`,

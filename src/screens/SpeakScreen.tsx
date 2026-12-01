@@ -7,7 +7,7 @@ import { Card, Chip, SpeakBtn, Txt } from '../components/ui';
 import { useAlert } from '../components/useAlert';
 import { PHRASE_BY_ID, UNITS, type Phrase } from '../data';
 import { tr } from '../i18n';
-import { currentUnit, isUnlocked } from '../logic';
+import { currentUnit, learnedPhrases } from '../logic';
 import { playUri, stopPlay } from '../player';
 import { deleteTake, listTakes, type Take } from '../recordings';
 import { useStore, useT } from '../store';
@@ -22,8 +22,11 @@ export default function SpeakScreen() {
   const [unitId, setUnitId] = useState(() => currentUnit(progress).id);
   const [open, setOpen] = useState<string | null>(null);
   const [takes, setTakes] = useState<Take[]>([]);
-  const units = UNITS.filter((_, i) => isUnlocked(i, progress, settings.unlockAll));
-  const unit = units.find((u) => u.id === unitId) ?? units[0];
+  // Seulement les phrases que les lecons ont deja presentees.
+  const learned = learnedPhrases(progress);
+  const units = UNITS.filter((u) => learned.some((p) => p.unitId === u.id));
+  const unit = units.find((u) => u.id === unitId) ?? units[units.length - 1];
+  const list = unit ? learned.filter((p) => p.unitId === unit.id) : [];
 
   const refresh = useCallback(() => {
     listTakes().then(setTakes);
@@ -65,7 +68,7 @@ export default function SpeakScreen() {
               <Chip
                 key={u.id}
                 label={`${u.level} ${u.de}`}
-                active={u.id === unit.id}
+                active={u.id === unit?.id}
                 onPress={() => {
                   setUnitId(u.id);
                   setOpen(null);
@@ -73,7 +76,8 @@ export default function SpeakScreen() {
               />
             ))}
           </ScrollView>
-          {unit.phrases.map((p: Phrase) => {
+          {list.length === 0 ? <Txt style={{ color: C.sub, textAlign: 'center', marginTop: 40, lineHeight: 24 }}>{t('speak_empty')}</Txt> : null}
+          {list.map((p: Phrase) => {
             const isOpen = open === p.id;
             return (
               <Card key={p.id} style={isOpen ? { borderColor: C.ink } : undefined}>

@@ -179,6 +179,8 @@ function StepView({ step, onAnswer, onNext, locked }: StepProps) {
   switch (step.kind) {
     case 'intro':
       return <IntroStep step={step} onNext={onNext} />;
+    case 'phrase':
+      return <PhraseStep step={step} onNext={onNext} />;
     case 'tip':
       return <TipStep step={step} onNext={onNext} />;
     case 'speak':
@@ -233,6 +235,35 @@ function IntroStep({ step, onNext }: { step: StepOf<'intro'>; onNext: () => void
           <SpeakBtn text={de} slow size={56} dark />
         </View>
         <Txt style={s.trans}>{tr(step.word, settings.lang)}</Txt>
+      </Card>
+      <Btn label="Weiter" onPress={onNext} />
+    </View>
+  );
+}
+
+/** Presente une phrase (texte, audio, traduction) avant tout exercice qui la reutilise. */
+function PhraseStep({ step, onNext }: { step: StepOf<'phrase'>; onNext: () => void }) {
+  const { settings } = useStore();
+  const t = useT();
+  const de = step.phrase.de;
+  useEffect(() => {
+    if (settings.autoSpeak) say(de, settings.slow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <View style={s.gap}>
+      <Txt w="semi" style={s.instr}>
+        {t('new_phrase')}
+      </Txt>
+      <Card style={[s.wordCard, { borderColor: C.ink }]}>
+        <Txt w="bold" style={s.phrase}>
+          {de}
+        </Txt>
+        <View style={s.speakRow}>
+          <SpeakBtn text={de} size={56} />
+          <SpeakBtn text={de} slow size={56} dark />
+        </View>
+        <Txt style={s.trans}>{tr(step.phrase, settings.lang)}</Txt>
       </Card>
       <Btn label="Weiter" onPress={onNext} />
     </View>

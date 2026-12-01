@@ -28,6 +28,7 @@ Run lint and typecheck before declaring any task done.
 - This app does not use Expo Router. Navigation is a small state machine in `App.tsx`: four tabs (Lernen, Sprechen, Lehrer, Profil) plus full-screen overlays (lesson, article game).
 - Never use `Alert.alert()`. Use the `useAlert()` hook and render `<AlertBox />` at the end of the JSX (see `src/components/AlertBox.tsx`).
 - Lesson content lives in `src/data/a1.ts`, `a2.ts`, `b1.ts`. Run `npm test` after editing it.
+- Teach before testing: a lesson step may only question words and phrases already introduced (`intro` and `phrase` steps), and games only use `learnedWords()`. `tests/logic.test.ts` enforces this; keep it passing.
 
 ## Building with EAS
 
