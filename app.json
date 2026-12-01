@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Yalla Deutsch",
+    "slug": "yalla-deutsch",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.dounia.yalladeutsch"
+    },
+    "android": {
+      "package": "com.dounia.yalladeutsch",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#FFCE00",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Yalla Deutsch utilise le micro pour enregistrer ta voix et comparer ta prononciation.",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-secure-store",
+      "expo-font",
+      "expo-asset"
+    ]
+  }
+}
