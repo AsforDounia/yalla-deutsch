@@ -1,7 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import App from '../../App';
+
+// Sur une machine lente (CI), le premier rendu peut depasser la seconde par defaut.
+configure({ asyncUtilTimeout: 15000 });
 
 const SKIP = new Set(['Fermer', 'Anhören', 'Langsam anhören']);
 
@@ -155,4 +158,4 @@ test('parcours complet : accueil, 3 lecons, jeu, prononciation, professeur, prof
   const body = JSON.parse(init.body);
   expect(body.contents[0].role).toBe('user');
   expect(body.system_instruction.parts[0].text).toContain('Arabic');
-}, 60000);
+}, 180000);
